@@ -1,0 +1,24 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE / Editor files
+.vscode/
+.idea/
+
+# Spark / Hadoop temporary files
+metastore_db/
+derby.log
+*.tmp
+spark-warehouse/
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store

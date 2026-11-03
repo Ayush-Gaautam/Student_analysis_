@@ -1,0 +1,9 @@
+.git
+.streamlit
+__pycache__
+*.pyc
+*.tmp
+metastore_db
+spark-warehouse
+venv
+.venv

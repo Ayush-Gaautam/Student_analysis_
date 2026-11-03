@@ -110,6 +110,25 @@ Generated figures will be saved in `output/`:
 - `output/graph_degree_distribution.png`
 - `output/correlation_heatmap.png`
 
+## Deploy the interactive dashboard to Vercel
+
+The repository includes a static browser dashboard in [`index.html`](index.html).
+It loads the committed CSV/TSV files directly, so it does not require Python,
+Spark, or a serverless function at deployment time.
+
+1. Push this repository to GitHub.
+2. In Vercel, select **Add New Project**, import
+   `Ayush-Gaautam/Data_Analysis_Standford_University`, and keep the framework
+   preset as **Other**.
+3. Leave the build command empty and set the output directory to `.`.
+4. Deploy. The dashboard is available at `/` and `/dashboard`.
+
+The original Streamlit application remains available for local development:
+
+```bash
+streamlit run dashboard.py
+```
+
 ---
 
 ## 📖 Citation

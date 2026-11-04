@@ -6,7 +6,6 @@
   <title>EARLY ALERT | Learner Risk & Behaviour Analytics</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.3/papaparse.min.js"></script>
   <style>
     :root {
       --navy: #16324f;
@@ -730,8 +729,28 @@
       });
     });
 
+    // Built-in CSV Parser (no external dependency needed)
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/);
+      if (!lines.length) return [];
+      const headers = lines[0].split(',').map(h => h.trim());
+      return lines.slice(1).filter(l => l.trim().length > 0).map(line => {
+        const values = line.split(',');
+        const row = {};
+        headers.forEach((h, i) => {
+          const v = values[i] !== undefined ? values[i].trim() : "";
+          row[h] = (v === "" || isNaN(v)) ? v : Number(v);
+        });
+        return row;
+      });
+    }
+
     // Helper to render responsive plotly chart
     function plot(elemId, data, layout) {
+      if (typeof Plotly === "undefined") {
+        setTimeout(() => plot(elemId, data, layout), 200);
+        return;
+      }
       const defaultLayout = {
         template: "plotly_white",
         paper_bgcolor: "rgba(0,0,0,0)",
@@ -757,17 +776,10 @@
           })
         ]);
 
-        Papa.parse(featuresCsv, {
-          header: true,
-          skipEmptyLines: true,
-          dynamicTyping: true,
-          complete: res => {
-            state.features = res.data;
-            state.data = dashboardJson;
-            renderAll();
-            document.getElementById("loader").style.display = "none";
-          }
-        });
+        state.features = parseCSV(featuresCsv);
+        state.data = dashboardJson;
+        renderAll();
+        document.getElementById("loader").style.display = "none";
       } catch (err) {
         document.getElementById("loader").style.background = "#fee2e2";
         document.getElementById("loader").style.color = "#991b1b";

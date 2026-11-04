@@ -1,6 +1,16 @@
 {
+  "version": 2,
   "cleanUrls": true,
   "rewrites": [
     { "source": "/dashboard", "destination": "/" }
+  ],
+  "headers": [
+    {
+      "source": "/data/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    }
   ]
 }

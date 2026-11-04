@@ -7,3 +7,4 @@ metastore_db
 spark-warehouse
 venv
 .venv
+scala_module

@@ -110,21 +110,42 @@ Generated figures will be saved in `output/`:
 - `output/graph_degree_distribution.png`
 - `output/correlation_heatmap.png`
 
-## Deploy the interactive dashboard to Vercel
+## 🌐 Deploy the Interactive Dashboard Online (Always Accessible)
 
-The repository includes a static browser dashboard in [`index.html`](index.html).
-It loads the committed CSV/TSV files directly, so it does not require Python,
-Spark, or a serverless function at deployment time.
+### Option 1: Deploy to Vercel (Recommended for 24/7 Zero-Cold-Start Web Access)
 
-1. Push this repository to GitHub.
-2. In Vercel, select **Add New Project**, import
-   `Ayush-Gaautam/Data_Analysis_Standford_University`, and keep the framework
-   preset as **Other**.
-3. Leave the build command empty and set the output directory to `.`.
-4. Deploy. The dashboard is available at `/` and `/dashboard`.
+This repository includes a production-ready, client-side web application in [`index.html`](index.html) paired with [`vercel.json`](vercel.json) and [`data/dashboard_data.json`](data/dashboard_data.json). It provides 100% of the interactive features of `dashboard.py` (all 6 modules: Overview, Data Explorer, Student Prediction, Model Lab, Graph Analytics, and K-Means Lab) running completely in the browser without requiring Python, Spark, or serverless execution limits.
 
-The original Streamlit application remains available for local development:
+1. **Push your latest changes to GitHub**:
+   ```bash
+   git add .
+   git commit -m "feat: complete interactive web dashboard for Vercel deployment"
+   git push origin master
+   ```
+2. Go to [Vercel](https://vercel.com) and click **"Add New Project"**.
+3. Import your GitHub repository (`Ayush-Gaautam/Student_analysis_`).
+4. Framework Preset: Leave as **Other**.
+5. Build & Output Settings: Leave Build Command empty and Root Directory as `./`.
+6. Click **Deploy**. Your dashboard is live at `https://<your-project>.vercel.app` and can be accessed anytime!
 
+---
+
+### Option 2: Deploy directly to Streamlit Community Cloud (Official Streamlit Hosting)
+
+If you specifically want to run the native Python `dashboard.py` script via Streamlit on the cloud for free:
+
+1. Push your repository to GitHub.
+2. Go to [share.streamlit.io](https://share.streamlit.io/) and log in with your GitHub account.
+3. Click **"Create app"** (or **"New app"**).
+4. Select your repository: `Ayush-Gaautam/Student_analysis_`.
+5. Branch: `master`
+6. Main file path: `dashboard.py`
+7. Click **Deploy!** Streamlit Cloud will run `streamlit run dashboard.py` in a persistent container with a permanent URL (e.g. `https://<your-app>.streamlit.app`).
+
+---
+
+### Local Development (Streamlit)
+To run the Streamlit dashboard on your local machine:
 ```bash
 streamlit run dashboard.py
 ```

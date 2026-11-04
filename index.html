@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Early Alert | Learner Risk Analytics</title>
+  <title>EARLY ALERT | Learner Risk & Behaviour Analytics</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.3/papaparse.min.js"></script>
   <style>
@@ -11,177 +12,1059 @@
       --navy: #16324f;
       --blue: #2563eb;
       --cyan: #0891b2;
+      --teal: #0f766e;
       --purple: #7c3aed;
+      --orange: #ea580c;
+      --pink: #db2777;
+      --green: #16a34a;
       --red: #dc2626;
+      --text: #1e293b;
       --muted: #64748b;
       --border: #dce5f0;
-      --background: #f5f8fd;
+      --card-bg: #ffffff;
+      --background: #f8fafc;
+      --sidebar-bg: linear-gradient(180deg, #ffffff, #f3f8ff 70%, #faf6ff);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      color: #1e293b;
-      font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 5% 0, #eaf2ff, transparent 30%), var(--background);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 5% 5%, rgba(37,99,235,.07), transparent 25%),
+        radial-gradient(circle at 95% 5%, rgba(124,58,237,.07), transparent 25%),
+        linear-gradient(135deg, #f8fafc, #f2f7ff 50%, #faf7ff);
+      min-height: 100vh;
+      display: flex;
     }
-    header {
-      padding: 28px max(24px, calc((100% - 1380px) / 2));
-      color: white;
-      background: linear-gradient(120deg, #16324f, #2563eb 60%, #7c3aed);
+    
+    /* Layout */
+    #sidebar {
+      width: 270px;
+      min-width: 270px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid #d7e2ef;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 20;
     }
-    header h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.8rem); }
-    header p { margin: 6px 0 0; opacity: .86; }
-    nav {
-      display: flex; gap: 8px; flex-wrap: wrap;
-      padding: 12px max(24px, calc((100% - 1380px) / 2));
-      background: white; border-bottom: 1px solid var(--border);
-      position: sticky; top: 0; z-index: 5;
+    .brand-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: -0.5px;
     }
-    nav button, .primary {
-      border: 0; border-radius: 9px; padding: 9px 14px; cursor: pointer;
-      color: var(--navy); background: #eef4ff; font-weight: 700;
+    .brand-subtitle {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 4px 0 20px;
     }
-    nav button.active, .primary { color: white; background: var(--blue); }
-    main { max-width: 1380px; margin: 0 auto; padding: 24px; }
-    .view { display: none; } .view.active { display: block; }
-    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-    .card, .panel {
-      background: white; border: 1px solid var(--border); border-radius: 15px;
-      box-shadow: 0 5px 18px #0f172a0b;
+    .nav-label {
+      font-size: 0.72rem;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 8px;
     }
-    .card { padding: 18px; } .card small { color: var(--muted); font-weight: 700; }
-    .card strong { display: block; margin-top: 5px; color: var(--navy); font-size: 1.65rem; }
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 18px; }
-    .panel { padding: 18px; } h2 { color: var(--navy); margin: 0 0 4px; }
-    .muted { color: var(--muted); } .chart { min-height: 330px; }
-    .controls { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin: 14px 0; }
-    label { color: var(--muted); font-weight: 700; display: grid; gap: 5px; }
-    input { border: 1px solid var(--border); border-radius: 8px; padding: 10px; font: inherit; }
-    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
-    th, td { padding: 8px; border-bottom: 1px solid #e8eef6; text-align: left; }
-    th { color: var(--navy); background: #f5f8fd; }
-    .table-wrap { overflow: auto; max-height: 470px; }
-    .result { margin-top: 15px; padding: 14px; border-radius: 10px; background: #eff6ff; }
-    .error { color: #991b1b; background: #fff1f2; padding: 12px; border-radius: 8px; }
-    footer { padding: 25px; text-align: center; color: var(--muted); }
-    @media (max-width: 800px) { .cards, .grid { grid-template-columns: 1fr; } main { padding: 16px; } }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 14px;
+      margin-bottom: 5px;
+      border: 1px solid #e5eaf2;
+      background: #ffffff;
+      color: #334155;
+      font-weight: 650;
+      font-size: 0.9rem;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all .15s ease;
+    }
+    .nav-btn:hover {
+      background: #eaf2ff;
+      border-color: #bdd6ff;
+      color: var(--blue);
+    }
+    .nav-btn.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37,99,235,0.25);
+    }
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Main Container */
+    #content {
+      flex: 1;
+      padding: 28px 36px;
+      max-width: 1400px;
+      overflow-y: auto;
+    }
+    
+    /* Hero Banner */
+    .hero {
+      padding: 28px 32px;
+      border-radius: 20px;
+      border: 1px solid #d4e3f5;
+      background:
+        radial-gradient(circle at 90% 10%, rgba(124,58,237,.12), transparent 28%),
+        radial-gradient(circle at 5% 100%, rgba(8,145,178,.12), transparent 28%),
+        linear-gradient(135deg, #ffffff, #f2f8ff 60%, #faf5ff);
+      box-shadow: 0 10px 28px rgba(15,23,42,.05);
+      margin-bottom: 24px;
+    }
+    .hero-title {
+      color: var(--navy);
+      font-size: 2.1rem;
+      font-weight: 900;
+      letter-spacing: -0.8px;
+      margin: 0;
+    }
+    .hero-subtitle {
+      color: #52637a;
+      margin-top: 6px;
+      font-size: 0.98rem;
+    }
+    .badge {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      color: #1d4ed8;
+      background: #e8f0ff;
+      border: 1px solid #c7dbff;
+      font-size: 0.72rem;
+      font-weight: 750;
+      letter-spacing: 0.4px;
+    }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn .2s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Grids */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: 0 5px 16px rgba(15,23,42,.04);
+      transition: transform .15s ease;
+    }
+    .card:hover { transform: translateY(-2px); }
+    .card-label {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .card-value {
+      color: var(--navy);
+      font-size: 1.6rem;
+      font-weight: 850;
+      margin-top: 6px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    /* Panels & Sections */
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 5px 16px rgba(15,23,42,.04);
+      margin-bottom: 20px;
+    }
+    .section-title {
+      color: var(--navy);
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin: 0;
+    }
+    .section-subtitle {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin: 4px 0 14px;
+    }
+    .chart { min-height: 380px; width: 100%; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 480px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      text-align: left;
+    }
+    th, td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #edf2f7;
+    }
+    th {
+      background: #f8fafc;
+      color: var(--navy);
+      font-weight: 750;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    tr:hover td { background: #fbfdff; }
+
+    /* Tabs inside pages */
+    .subtabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .subtab-btn {
+      background: none;
+      border: none;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+    .subtab-btn.active {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
+    }
+    .subtab-content { display: none; }
+    .subtab-content.active { display: block; }
+
+    /* Controls & Inputs */
+    .form-group {
+      margin-bottom: 14px;
+      display: inline-flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    input[type="text"], input[type="number"], select {
+      padding: 9px 13px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font: inherit;
+      color: var(--text);
+      background: #ffffff;
+      min-width: 200px;
+      outline: none;
+      transition: border .15s;
+    }
+    input:focus, select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+    }
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 12px 0 18px;
+    }
+    input[type="range"] {
+      flex: 1;
+      max-width: 320px;
+      accent-color: var(--blue);
+    }
+
+    /* Alerts */
+    .warning {
+      border-left: 5px solid var(--red);
+      background: #fff5f5;
+      padding: 16px 20px;
+      border-radius: 12px;
+      margin-top: 14px;
+      line-height: 1.5;
+    }
+    .success {
+      border-left: 5px solid var(--green);
+      background: #f0fdf4;
+      padding: 16px 20px;
+      border-radius: 12px;
+      margin-top: 14px;
+      line-height: 1.5;
+    }
+
+    /* Status badge pill */
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 750;
+    }
+    .pill-active { background: #e0f2fe; color: #0369a1; }
+    .pill-dropout { background: #fee2e2; color: #b91c1c; }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.8rem;
+      margin-top: 36px;
+      padding: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Mobile Header toggle */
+    .mobile-header {
+      display: none;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      align-items: center;
+      justify-content: space-between;
+    }
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      .mobile-header { display: flex; }
+      #sidebar {
+        display: none;
+        width: 100%;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid #d7e2ef;
+      }
+      #sidebar.open { display: block; }
+      #content { padding: 18px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>EARLY ALERT</h1>
-    <p>Intelligent learner risk and behaviour analytics · Stanford SNAP MOOC dataset</p>
+
+  <!-- Mobile Top Bar -->
+  <header class="mobile-header">
+    <div class="brand-title" style="font-size: 1.15rem;">🎓 EARLY ALERT</div>
+    <button class="nav-btn" style="width: auto; padding: 6px 12px;" onclick="toggleSidebar()">Menu ☰</button>
   </header>
-  <nav aria-label="Dashboard navigation">
-    <button class="active" data-view="overview">Overview</button>
-    <button data-view="explorer">Data Explorer</button>
-    <button data-view="prediction">Student Prediction</button>
-    <button data-view="models">Model Lab</button>
-    <button data-view="graph">Graph Analytics</button>
+
+  <!-- Sidebar Navigation -->
+  <nav id="sidebar" aria-label="Main Navigation">
+    <div class="brand-title">🎓 EARLY ALERT</div>
+    <div class="brand-subtitle">Learner Risk Analytics</div>
+    
+    <div class="nav-label">Navigation</div>
+    <button class="nav-btn active" data-view="overview"><span>🏠</span> Overview</button>
+    <button class="nav-btn" data-view="explorer"><span>📊</span> Data Explorer</button>
+    <button class="nav-btn" data-view="prediction"><span>🤖</span> Student Prediction</button>
+    <button class="nav-btn" data-view="models"><span>📈</span> Model Lab</button>
+    <button class="nav-btn" data-view="graph"><span>🕸️</span> Graph Analytics</button>
+    <button class="nav-btn" data-view="kmeans"><span>🔬</span> K-Means Lab</button>
+
+    <div class="sidebar-footer">
+      <strong>INT315 Cluster Computing</strong><br>
+      CA-2 Project Dashboard<br>
+      Stanford SNAP MOOC Analytics
+    </div>
   </nav>
-  <main>
-    <div id="status" class="muted">Loading project data...</div>
+
+  <!-- Content Container -->
+  <main id="content">
+
+    <div id="loader" style="padding: 18px; background: #e0f2fe; color: #0369a1; border-radius: 12px; margin-bottom: 20px; font-weight: 600;">
+      ⏳ Initializing Stanford MOOC Analytics engine and ML models...
+    </div>
+
+    <!-- ==================== 1. OVERVIEW ==================== -->
     <section id="overview" class="view active">
-      <div class="cards">
-        <div class="card"><small>Learners</small><strong id="learners">—</strong></div>
-        <div class="card"><small>Interactions</small><strong id="interactions">—</strong></div>
-        <div class="card"><small>Dropout learners</small><strong id="dropouts">—</strong></div>
-        <div class="card"><small>Dropout rate</small><strong id="dropout-rate">—</strong></div>
+      <div class="hero">
+        <h1 class="hero-title">EARLY ALERT</h1>
+        <div class="hero-subtitle">Intelligent Learner Risk &amp; Behaviour Analytics</div>
+        <div class="badge">LEARNER ANALYTICS</div>
       </div>
-      <div class="grid">
-        <article class="panel"><h2>Learner status</h2><span class="muted">Active and dropout distribution</span><div id="status-chart" class="chart"></div></article>
-        <article class="panel"><h2>Engagement profile</h2><span class="muted">Actions and average time gap</span><div id="profile-chart" class="chart"></div></article>
+
+      <div class="cards">
+        <div class="card"><div class="card-label">👥 Learners</div><div class="card-value" id="stat-learners">—</div></div>
+        <div class="card"><div class="card-label">⚡ Interactions</div><div class="card-value" id="stat-interactions">—</div></div>
+        <div class="card"><div class="card-label">⚠️ Dropout Learners</div><div class="card-value" id="stat-dropouts">—</div></div>
+        <div class="card"><div class="card-label">📊 Dropout Rate</div><div class="card-value" id="stat-dropout-rate">—</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h2 class="section-title">Learner Status</h2>
+          <div class="section-subtitle">Active and dropout learner distribution</div>
+          <div id="chart-learner-status" class="chart"></div>
+        </div>
+        <div class="panel">
+          <h2 class="section-title">Model Accuracy</h2>
+          <div class="section-subtitle">Classification accuracy comparison</div>
+          <div id="chart-model-accuracy" class="chart"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Learner Behaviour Snapshot</h2>
+        <div class="section-subtitle">Sample learner feature records from dataset</div>
+        <div class="table-wrap">
+          <table>
+            <thead id="head-snapshot"></thead>
+            <tbody id="body-snapshot"></tbody>
+          </table>
+        </div>
       </div>
     </section>
+
+    <!-- ==================== 2. DATA EXPLORER ==================== -->
     <section id="explorer" class="view">
-      <article class="panel">
-        <h2>Student feature records</h2><p class="muted">Search the engineered learner dataset shipped with this deployment.</p>
-        <div class="controls"><label>Student ID<input id="student-search" type="search" placeholder="e.g. 25"></label></div>
-        <div class="table-wrap"><table><thead id="feature-head"></thead><tbody id="feature-body"></tbody></table></div>
-      </article>
-    </section>
-    <section id="prediction" class="view">
-      <article class="panel">
-        <h2>Student risk lookup</h2><p class="muted">This browser-only lookup returns the dataset label and an interpretable risk profile.</p>
-        <div class="controls"><label>Student ID<input id="prediction-id" type="number" min="1" placeholder="e.g. 25"></label><button class="primary" id="predict">Assess learner</button></div>
-        <div id="prediction-result"></div>
-      </article>
-    </section>
-    <section id="models" class="view">
-      <article class="panel"><h2>Classification model lab</h2><p class="muted">Metrics from the reproducible 80/20 evaluation in the project pipeline.</p><div class="table-wrap"><table><thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-score</th></tr></thead><tbody id="model-body"></tbody></table></div><div id="model-chart" class="chart"></div></article>
-    </section>
-    <section id="graph" class="view">
-      <div class="cards">
-        <div class="card"><small>Student vertices</small><strong id="graph-students">—</strong></div>
-        <div class="card"><small>Activity vertices</small><strong id="graph-activities">—</strong></div>
-        <div class="card"><small>Total edges</small><strong id="graph-edges">—</strong></div>
-        <div class="card"><small>Graph density</small><strong id="graph-density">—</strong></div>
+      <div class="hero">
+        <h1 class="hero-title">DATA EXPLORER</h1>
+        <div class="hero-subtitle">Explore learner and interaction records</div>
+        <div class="badge">DATA INSIGHTS</div>
       </div>
-      <article class="panel" style="margin-top:18px"><h2>Student engagement breadth</h2><span class="muted">Distribution of unique course activities accessed</span><div id="degree-chart" class="chart"></div></article>
+
+      <div class="subtabs">
+        <button class="subtab-btn active" onclick="switchSubtab('tab-features', this)">👥 Learner Features</button>
+        <button class="subtab-btn" onclick="switchSubtab('tab-actions', this)">⚡ MOOC Actions</button>
+        <button class="subtab-btn" onclick="switchSubtab('tab-labels', this)">🏷️ Action Labels</button>
+      </div>
+
+      <div id="tab-features" class="subtab-content active panel">
+        <h2 class="section-title">Learner Features</h2>
+        <div class="section-subtitle" id="features-count-label">Loading records...</div>
+        <div class="form-group">
+          <label for="search-student">Search Student ID</label>
+          <input type="text" id="search-student" placeholder="Example: 25">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead id="head-features"></thead>
+            <tbody id="body-features"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-actions" class="subtab-content panel">
+        <h2 class="section-title">MOOC Interaction Records</h2>
+        <div class="section-subtitle">Event logs (ACTIONID, USERID, TARGETID, TIMESTAMP)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ACTIONID</th><th>USERID (Student)</th><th>TARGETID (Activity)</th><th>TIMESTAMP</th></tr>
+            </thead>
+            <tbody id="body-actions"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-labels" class="subtab-content panel">
+        <h2 class="section-title">Action Labels</h2>
+        <div class="section-subtitle">Ground truth labels (0 = Active, 1 = Dropout)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ACTIONID</th><th>LABEL</th><th>Status</th></tr>
+            </thead>
+            <tbody id="body-labels"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
+
+    <!-- ==================== 3. STUDENT PREDICTION ==================== -->
+    <section id="prediction" class="view">
+      <div class="hero">
+        <h1 class="hero-title">STUDENT PREDICTION</h1>
+        <div class="hero-subtitle">Inspect learner behaviour and model predictions</div>
+        <div class="badge">INDIVIDUAL RISK ANALYSIS</div>
+      </div>
+
+      <div class="panel">
+        <div class="form-group">
+          <label for="select-student">Select Student ID</label>
+          <select id="select-student"></select>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title" id="pred-student-title">Learner Profile</h2>
+        <div class="section-subtitle">Learner behaviour profile</div>
+        
+        <div class="cards" style="margin-top: 14px;">
+          <div class="card"><div class="card-label">⚡ Total Actions</div><div class="card-value" id="card-actions">—</div></div>
+          <div class="card"><div class="card-label">📚 Unique Activities</div><div class="card-value" id="card-targets">—</div></div>
+          <div class="card"><div class="card-label">⏱️ Average Time Gap</div><div class="card-value" id="card-gap">—</div></div>
+          <div class="card"><div class="card-label">📝 Exam Attempt Rate</div><div class="card-value" id="card-exam">—</div></div>
+          <div class="card"><div class="card-label">⬅️ Graph In-Degree</div><div class="card-value" id="card-indegree">—</div></div>
+          <div class="card"><div class="card-label">➡️ Graph Out-Degree</div><div class="card-value" id="card-outdegree">—</div></div>
+          <div class="card"><div class="card-label">🏆 Final Score</div><div class="card-value" id="card-score">—</div></div>
+          <div class="card"><div class="card-label">📌 Recorded Status</div><div class="card-value" id="card-status">—</div></div>
+        </div>
+
+        <h2 class="section-title" style="margin-top: 24px;">Model Predictions</h2>
+        <div class="section-subtitle">Predictions from the classification models</div>
+        
+        <div class="table-wrap" style="max-height: 250px;">
+          <table>
+            <thead><tr><th>Model</th><th>Prediction</th></tr></thead>
+            <tbody id="body-predictions"></tbody>
+          </table>
+        </div>
+
+        <div id="majority-vote-banner"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. MODEL LAB ==================== -->
+    <section id="models" class="view">
+      <div class="hero">
+        <h1 class="hero-title">MODEL LAB</h1>
+        <div class="hero-subtitle">Compare classification performance</div>
+        <div class="badge">MACHINE LEARNING</div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Classification Performance</h2>
+        <div class="section-subtitle">Accuracy, precision, recall and F1-score</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-Score</th></tr>
+            </thead>
+            <tbody id="body-model-metrics"></tbody>
+          </table>
+        </div>
+
+        <div class="form-group" style="margin-top: 20px;">
+          <label for="select-metric">Select Performance Metric</label>
+          <select id="select-metric" onchange="renderMetricChart()">
+            <option value="Accuracy">Accuracy</option>
+            <option value="Precision">Precision</option>
+            <option value="Recall">Recall</option>
+            <option value="F1-Score">F1-Score</option>
+          </select>
+        </div>
+        <div id="chart-model-metric" class="chart"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Confusion Matrix</h2>
+        <div class="section-subtitle">Actual class versus predicted class</div>
+        <div class="form-group">
+          <label for="select-cm-model">Select Model</label>
+          <select id="select-cm-model" onchange="renderConfusionMatrix()"></select>
+        </div>
+        <div id="chart-confusion-matrix" class="chart"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. GRAPH ANALYTICS ==================== -->
+    <section id="graph" class="view">
+      <div class="hero">
+        <h1 class="hero-title">GRAPH ANALYTICS</h1>
+        <div class="hero-subtitle">Explore learner connectivity and engagement</div>
+        <div class="badge">GRAPH INSIGHTS</div>
+      </div>
+
+      <div class="cards">
+        <div class="card"><div class="card-label">👥 Learners</div><div class="card-value" id="graph-learners">—</div></div>
+        <div class="card"><div class="card-label">🔗 Interactions</div><div class="card-value" id="graph-interactions">—</div></div>
+        <div class="card"><div class="card-label">⬅️ Average In-Degree</div><div class="card-value" id="graph-in-degree">—</div></div>
+        <div class="card"><div class="card-label">➡️ Average Out-Degree</div><div class="card-value" id="graph-out-degree">—</div></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Learner Connectivity</h2>
+        <div class="section-subtitle">Distribution of graph out-degree</div>
+        <div id="chart-graph-degree" class="chart"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Highly Connected Learners</h2>
+        <div class="section-subtitle">Learners with high graph engagement</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Student ID</th><th>Graph In-Degree</th><th>Graph Out-Degree</th><th>Total Actions</th></tr>
+            </thead>
+            <tbody id="body-top-connected"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. K-MEANS LAB ==================== -->
+    <section id="kmeans" class="view">
+      <div class="hero">
+        <h1 class="hero-title">K-MEANS LAB</h1>
+        <div class="hero-subtitle">Discover learner behaviour groups</div>
+        <div class="badge">BEHAVIOUR SEGMENTATION</div>
+      </div>
+
+      <div class="panel">
+        <div class="form-group">
+          <label for="kmeans-k-slider">Number of Clusters (k): <strong id="k-value-display">3</strong></label>
+          <div class="slider-wrap">
+            <span>2</span>
+            <input type="range" id="kmeans-k-slider" min="2" max="5" value="3" oninput="updateKMeans(this.value)">
+            <span>5</span>
+          </div>
+        </div>
+
+        <div class="cards">
+          <div class="card"><div class="card-label">🧩 Clusters</div><div class="card-value" id="km-stat-k">3</div></div>
+          <div class="card"><div class="card-label">📐 Silhouette Score</div><div class="card-value" id="km-stat-sil">—</div></div>
+          <div class="card"><div class="card-label">👥 Learners</div><div class="card-value" id="km-stat-learners">1,200</div></div>
+        </div>
+
+        <h2 class="section-title" style="margin-top: 18px;">Cluster Summary</h2>
+        <div class="section-subtitle">Behaviour characteristics of learner groups</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Cluster</th><th>Learners</th><th>Mean Actions</th><th>Mean Activities</th><th>Dropout Rate (%)</th></tr>
+            </thead>
+            <tbody id="body-kmeans-summary"></tbody>
+          </table>
+        </div>
+
+        <h2 class="section-title" style="margin-top: 24px;">Learner Behaviour Map</h2>
+        <div class="section-subtitle">Learners grouped by activity and final score</div>
+        <div id="chart-kmeans-scatter" class="chart"></div>
+      </div>
+    </section>
+
+    <footer>
+      🎓 EARLY ALERT &nbsp;•&nbsp; Intelligent Learner Risk &amp; Behaviour Analytics &nbsp;•&nbsp; INT315 CA-2 Project
+    </footer>
   </main>
-  <footer>INT315 Cluster Computing · CA-2 · Deployed as a static Vercel application</footer>
+
   <script>
-    const state = { features: [], actions: [] };
-    const format = value => Number(value).toLocaleString();
-    const number = value => Number(value);
-    const byId = id => document.getElementById(id);
-    function showError(message) { byId("status").className = "error"; byId("status").textContent = message; }
-    function parseCsv(path, delimiter = ",") {
-      return fetch(path).then(response => {
-        if (!response.ok) throw new Error(`Could not load ${path} (${response.status})`);
-        return response.text();
-      }).then(text => new Promise((resolve, reject) => Papa.parse(text, {
-        header: true, delimiter, skipEmptyLines: true,
-        complete: result => resolve(result.data), error: reject
-      })));
+    // State Store
+    const state = {
+      features: [],
+      data: null
+    };
+
+    const COLORS = {
+      navy: "#16324f",
+      blue: "#2563eb",
+      cyan: "#0891b2",
+      teal: "#0f766e",
+      purple: "#7c3aed",
+      orange: "#ea580c",
+      pink: "#db2777",
+      green: "#16a34a",
+      red: "#dc2626",
+      cluster: ["#2563eb", "#7c3aed", "#0f766e", "#ea580c", "#db2777"]
+    };
+
+    function numFormat(val) {
+      return Number(val).toLocaleString();
     }
-    function drawCharts() {
-      const active = state.features.filter(row => number(row.dropout) === 0).length;
-      const dropout = state.features.length - active;
-      Plotly.newPlot("status-chart", [{ x: ["Active", "Dropout"], y: [active, dropout], type: "bar", marker: { color: ["#0891b2", "#dc2626"] }, text: [active, dropout], textposition: "outside" }], { margin: { t: 20, r: 20, b: 45, l: 45 }, yaxis: { title: "Learners" }, showlegend: false }, { responsive: true });
-      Plotly.newPlot("profile-chart", [{ x: state.features.map(row => number(row.total_actions)), y: state.features.map(row => number(row.avg_time_gap)), mode: "markers", type: "scatter", marker: { color: state.features.map(row => number(row.dropout)), colorscale: [[0, "#0891b2"], [1, "#dc2626"]], size: 7, opacity: .65 }, text: state.features.map(row => `Student ${row.student_id}`), hovertemplate: "%{text}<br>Actions: %{x}<br>Avg gap: %{y}h<extra></extra>" }], { margin: { t: 20, r: 20, b: 55, l: 55 }, xaxis: { title: "Total actions" }, yaxis: { title: "Average time gap (hours)" }, showlegend: false }, { responsive: true });
-      const degrees = state.features.map(row => number(row.graph_out_degree));
-      Plotly.newPlot("degree-chart", [{ x: degrees, type: "histogram", marker: { color: "#2563eb" } }], { margin: { t: 20, r: 20, b: 55, l: 55 }, xaxis: { title: "Unique activities accessed" }, yaxis: { title: "Students" } }, { responsive: true });
+
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("open");
     }
-    function renderTable(query = "") {
-      const columns = ["student_id", "total_actions", "unique_targets", "avg_time_gap", "exam_attempt_rate", "final_score", "dropout"];
-      byId("feature-head").innerHTML = `<tr>${columns.map(column => `<th>${column.replaceAll("_", " ")}</th>`).join("")}</tr>`;
-      const rows = state.features.filter(row => !query || row.student_id.includes(query)).slice(0, 100);
-      byId("feature-body").innerHTML = rows.map(row => `<tr>${columns.map(column => `<td>${row[column]}</td>`).join("")}</tr>`).join("") || "<tr><td colspan='7'>No matching student.</td></tr>";
+
+    function switchSubtab(tabId, btn) {
+      document.querySelectorAll(".subtab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".subtab-content").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(tabId).classList.add("active");
     }
-    function renderModels() {
-      const models = [["Support Vector Machine", .8958, .8902, .8958, .8927], ["Logistic Regression", .8917, .8842, .8917, .8876], ["Decision Tree", .8875, .8710, .8875, .8784], ["Naive Bayes", .8667, .8495, .8667, .8576]];
-      byId("model-body").innerHTML = models.map(row => `<tr><td>${row[0]}</td>${row.slice(1).map(value => `<td>${(value * 100).toFixed(2)}%</td>`).join("")}</tr>`).join("");
-      Plotly.newPlot("model-chart", [{ x: models.map(row => row[0]), y: models.map(row => row[1]), type: "bar", marker: { color: ["#2563eb", "#7c3aed", "#0f766e", "#ea580c"] }, text: models.map(row => `${(row[1] * 100).toFixed(2)}%`), textposition: "outside" }], { margin: { t: 30, r: 20, b: 90, l: 50 }, yaxis: { title: "Accuracy", range: [0, 1] } }, { responsive: true });
+
+    // Sidebar View Routing
+    document.querySelectorAll(".nav-btn[data-view]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn[data-view]").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        btn.classList.add("active");
+        const targetView = document.getElementById(btn.dataset.view);
+        if (targetView) targetView.classList.add("active");
+        if (window.innerWidth <= 900) {
+          document.getElementById("sidebar").classList.remove("open");
+        }
+        window.dispatchEvent(new Event("resize"));
+      });
+    });
+
+    // Helper to render responsive plotly chart
+    function plot(elemId, data, layout) {
+      const defaultLayout = {
+        template: "plotly_white",
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "#ffffff",
+        font: { family: "Inter, sans-serif", color: "#1e293b" },
+        margin: { l: 45, r: 25, t: 30, b: 45 },
+        ...layout
+      };
+      Plotly.newPlot(elemId, data, defaultLayout, { responsive: true, displayModeBar: false });
     }
-    function assess() {
-      const id = byId("prediction-id").value.trim();
-      const row = state.features.find(item => item.student_id === id);
-      if (!row) { byId("prediction-result").innerHTML = "<div class='error'>Enter a student ID present in the dataset.</div>"; return; }
-      const isDropout = number(row.dropout) === 1;
-      const level = isDropout ? "High risk" : number(row.total_actions) < 30 ? "Monitor" : "Lower risk";
-      byId("prediction-result").innerHTML = `<div class='result'><strong>${level}</strong><br>Student ${row.student_id} has ${format(row.total_actions)} actions, accessed ${format(row.unique_targets)} activities, and has a ${number(row.exam_attempt_rate * 100).toFixed(1)}% exam attempt rate.<br>Dataset outcome: <strong>${isDropout ? "Dropout" : "Active"}</strong>.</div>`;
+
+    // Initialize Application
+    async function init() {
+      try {
+        const [featuresCsv, dashboardJson] = await Promise.all([
+          fetch("data/student_features.csv").then(r => {
+            if (!r.ok) throw new Error("Could not load student_features.csv");
+            return r.text();
+          }),
+          fetch("data/dashboard_data.json").then(r => {
+            if (!r.ok) throw new Error("Could not load dashboard_data.json");
+            return r.json();
+          })
+        ]);
+
+        Papa.parse(featuresCsv, {
+          header: true,
+          skipEmptyLines: true,
+          dynamicTyping: true,
+          complete: res => {
+            state.features = res.data;
+            state.data = dashboardJson;
+            renderAll();
+            document.getElementById("loader").style.display = "none";
+          }
+        });
+      } catch (err) {
+        document.getElementById("loader").style.background = "#fee2e2";
+        document.getElementById("loader").style.color = "#991b1b";
+        document.getElementById("loader").innerHTML = "⚠️ Error loading dashboard: " + err.message;
+      }
     }
-    document.querySelectorAll("nav button").forEach(button => button.addEventListener("click", () => {
-      document.querySelectorAll("nav button, .view").forEach(element => element.classList.remove("active"));
-      button.classList.add("active"); byId(button.dataset.view).classList.add("active");
-      window.dispatchEvent(new Event("resize"));
-    }));
-    byId("student-search").addEventListener("input", event => renderTable(event.target.value.trim()));
-    byId("predict").addEventListener("click", assess);
-    Promise.all([parseCsv("data/student_features.csv"), parseCsv("data/mooc_actions.tsv", "\t")]).then(([features, actions]) => {
-      state.features = features; state.actions = actions;
-      const students = new Set(actions.map(row => row.USERID)).size;
-      const activities = new Set(actions.map(row => row.TARGETID)).size;
-      byId("learners").textContent = format(state.features.length);
-      byId("interactions").textContent = format(actions.length);
-      byId("dropouts").textContent = format(state.features.filter(row => number(row.dropout) === 1).length);
-      byId("dropout-rate").textContent = `${(state.features.filter(row => number(row.dropout) === 1).length / state.features.length * 100).toFixed(2)}%`;
-      byId("graph-students").textContent = format(students); byId("graph-activities").textContent = format(activities);
-      byId("graph-edges").textContent = format(actions.length); byId("graph-density").textContent = (actions.length / (students * activities)).toFixed(4);
-      renderTable(); renderModels(); drawCharts(); byId("status").textContent = `Loaded ${format(state.features.length)} learner records.`;
-    }).catch(error => showError(`Dashboard data could not be loaded: ${error.message}`));
+
+    function renderAll() {
+      renderOverview();
+      renderDataExplorer();
+      renderStudentPrediction();
+      renderModelLab();
+      renderGraphAnalytics();
+      renderKMeans(3);
+    }
+
+    // 1. Overview
+    function renderOverview() {
+      const summary = state.data.summary;
+      document.getElementById("stat-learners").textContent = numFormat(summary.total_learners);
+      document.getElementById("stat-interactions").textContent = numFormat(summary.total_interactions);
+      document.getElementById("stat-dropouts").textContent = numFormat(summary.dropout_count);
+      document.getElementById("stat-dropout-rate").textContent = summary.dropout_rate + "%";
+
+      const activeCount = summary.total_learners - summary.dropout_count;
+      plot("chart-learner-status", [{
+        x: ["Active", "Dropout"],
+        y: [activeCount, summary.dropout_count],
+        type: "bar",
+        marker: { color: [COLORS.cyan, COLORS.red] },
+        text: [activeCount, summary.dropout_count],
+        textposition: "outside"
+      }], { yaxis: { title: "Learners" } });
+
+      const metrics = state.data.models.metrics;
+      const modelNames = Object.keys(metrics);
+      const accValues = modelNames.map(m => metrics[m].Accuracy);
+      plot("chart-model-accuracy", [{
+        x: modelNames,
+        y: accValues,
+        type: "bar",
+        marker: { color: [COLORS.blue, COLORS.purple, COLORS.teal, COLORS.orange] },
+        text: accValues.map(v => (v * 100).toFixed(2) + "%"),
+        textposition: "outside"
+      }], { yaxis: { title: "Accuracy", range: [0, 1], tickformat: ".0%" } });
+
+      // Snapshot table (first 10 records)
+      const cols = ["student_id", "total_actions", "unique_targets", "avg_time_gap", "exam_attempt_rate", "graph_in_degree", "graph_out_degree", "final_score", "dropout"];
+      document.getElementById("head-snapshot").innerHTML = `<tr>${cols.map(c => `<th>${c.replaceAll("_", " ").toUpperCase()}</th>`).join("")}</tr>`;
+      document.getElementById("body-snapshot").innerHTML = state.features.slice(0, 10).map(row => `
+        <tr>
+          ${cols.map(c => c === "dropout" ? `<td><span class="pill ${row[c] === 1 ? 'pill-dropout' : 'pill-active'}">${row[c] === 1 ? 'Dropout' : 'Active'}</span></td>` : `<td>${row[c]}</td>`).join("")}
+        </tr>
+      `).join("");
+    }
+
+    // 2. Data Explorer
+    function renderDataExplorer() {
+      document.getElementById("features-count-label").textContent = `${numFormat(state.features.length)} learner records`;
+      const cols = ["student_id", "total_actions", "unique_targets", "avg_time_gap", "exam_attempt_rate", "graph_in_degree", "graph_out_degree", "final_score", "dropout"];
+      document.getElementById("head-features").innerHTML = `<tr>${cols.map(c => `<th>${c.replaceAll("_", " ").toUpperCase()}</th>`).join("")}</tr>`;
+      
+      function renderFeatureRows(query = "") {
+        const filtered = state.features.filter(row => !query || String(row.student_id).includes(query)).slice(0, 50);
+        document.getElementById("body-features").innerHTML = filtered.map(row => `
+          <tr>
+            ${cols.map(c => c === "dropout" ? `<td><span class="pill ${row[c] === 1 ? 'pill-dropout' : 'pill-active'}">${row[c] === 1 ? 'Dropout' : 'Active'}</span></td>` : `<td>${row[c]}</td>`).join("")}
+          </tr>
+        `).join("") || "<tr><td colspan='9' style='text-align:center;'>No matching student.</td></tr>";
+      }
+
+      renderFeatureRows();
+      document.getElementById("search-student").addEventListener("input", e => renderFeatureRows(e.target.value.trim()));
+
+      // Actions sample table
+      document.getElementById("body-actions").innerHTML = (state.data.sample_actions || []).map(r => `
+        <tr><td>${r.ACTIONID}</td><td>${r.USERID}</td><td>${r.TARGETID}</td><td>${r.TIMESTAMP}</td></tr>
+      `).join("");
+
+      // Labels sample table
+      document.getElementById("body-labels").innerHTML = (state.data.sample_labels || []).map(r => `
+        <tr>
+          <td>${r.ACTIONID}</td>
+          <td>${r.LABEL}</td>
+          <td><span class="pill ${r.LABEL === 1 ? 'pill-dropout' : 'pill-active'}">${r.LABEL === 1 ? 'Dropout' : 'Active'}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    // 3. Student Prediction
+    function renderStudentPrediction() {
+      const select = document.getElementById("select-student");
+      select.innerHTML = state.features.map(r => `<option value="${r.student_id}">Student ${r.student_id}</option>`).join("");
+      
+      select.addEventListener("change", () => loadStudent(select.value));
+      loadStudent(select.value);
+    }
+
+    function loadStudent(sid) {
+      const student = state.features.find(r => String(r.student_id) === String(sid));
+      if (!student) return;
+
+      document.getElementById("pred-student-title").textContent = `Learner ${student.student_id}`;
+      document.getElementById("card-actions").textContent = Number(student.total_actions).toFixed(0);
+      document.getElementById("card-targets").textContent = Number(student.unique_targets).toFixed(0);
+      document.getElementById("card-gap").textContent = Number(student.avg_time_gap).toFixed(2);
+      document.getElementById("card-exam").textContent = Number(student.exam_attempt_rate).toFixed(2);
+      document.getElementById("card-indegree").textContent = Number(student.graph_in_degree).toFixed(0);
+      document.getElementById("card-outdegree").textContent = Number(student.graph_out_degree).toFixed(0);
+      document.getElementById("card-score").textContent = Number(student.final_score).toFixed(2);
+      
+      const isDropout = Number(student.dropout) === 1;
+      document.getElementById("card-status").innerHTML = `<span class="pill ${isDropout ? 'pill-dropout' : 'pill-active'}">${isDropout ? 'Dropout' : 'Active'}</span>`;
+
+      // Predictions from models
+      const preds = state.data.models.student_predictions[String(student.student_id)] || {};
+      const models = Object.keys(preds);
+      let dropoutVotes = 0;
+      let activeVotes = 0;
+
+      const rows = models.map(m => {
+        const pred = preds[m];
+        if (pred === 1) dropoutVotes++; else activeVotes++;
+        return `
+          <tr>
+            <td><strong>${m}</strong></td>
+            <td><span class="pill ${pred === 1 ? 'pill-dropout' : 'pill-active'}">${pred === 1 ? 'Dropout' : 'Active'}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("body-predictions").innerHTML = rows;
+
+      const banner = document.getElementById("majority-vote-banner");
+      if (dropoutVotes > activeVotes) {
+        banner.innerHTML = `
+          <div class="warning">
+            <b style="color: ${COLORS.red};">⚠️ Majority dropout prediction</b><br>
+            ${dropoutVotes} of ${models.length} models predict dropout. High risk of early attrition.
+          </div>
+        `;
+      } else {
+        banner.innerHTML = `
+          <div class="success">
+            <b style="color: ${COLORS.green};">✓ Majority active prediction</b><br>
+            ${activeVotes} of ${models.length} models predict active. Regular learning engagement expected.
+          </div>
+        `;
+      }
+    }
+
+    // 4. Model Lab
+    function renderModelLab() {
+      const metrics = state.data.models.metrics;
+      const modelNames = Object.keys(metrics);
+      
+      document.getElementById("body-model-metrics").innerHTML = modelNames.map(m => `
+        <tr>
+          <td><strong>${m}</strong></td>
+          <td>${(metrics[m].Accuracy * 100).toFixed(2)}%</td>
+          <td>${(metrics[m].Precision * 100).toFixed(2)}%</td>
+          <td>${(metrics[m].Recall * 100).toFixed(2)}%</td>
+          <td>${(metrics[m]["F1-Score"] * 100).toFixed(2)}%</td>
+        </tr>
+      `).join("");
+
+      const cmSelect = document.getElementById("select-cm-model");
+      cmSelect.innerHTML = modelNames.map(m => `<option value="${m}">${m}</option>`).join("");
+
+      renderMetricChart();
+      renderConfusionMatrix();
+    }
+
+    function renderMetricChart() {
+      const metric = document.getElementById("select-metric").value;
+      const metrics = state.data.models.metrics;
+      const modelNames = Object.keys(metrics);
+      const vals = modelNames.map(m => metrics[m][metric]);
+
+      plot("chart-model-metric", [{
+        x: modelNames,
+        y: vals,
+        type: "bar",
+        marker: { color: [COLORS.blue, COLORS.purple, COLORS.teal, COLORS.orange] },
+        text: vals.map(v => (v * 100).toFixed(2) + "%"),
+        textposition: "outside"
+      }], {
+        yaxis: { title: metric, range: [0, 1], tickformat: ".0%" },
+        margin: { t: 40, b: 50, l: 50, r: 20 }
+      });
+    }
+
+    function renderConfusionMatrix() {
+      const selected = document.getElementById("select-cm-model").value;
+      const cm = state.data.models.confusion_matrices[selected] || [[0, 0], [0, 0]];
+
+      plot("chart-confusion-matrix", [{
+        z: cm,
+        x: ["Predicted Active", "Predicted Dropout"],
+        y: ["Actual Active", "Actual Dropout"],
+        type: "heatmap",
+        colorscale: [
+          [0, "#eff6ff"],
+          [0.4, "#93c5fd"],
+          [0.7, "#3b82f6"],
+          [1, "#1d4ed8"]
+        ],
+        text: cm.map(row => row.map(String)),
+        texttemplate: "%{text}",
+        textfont: { size: 16, color: "#1e293b" }
+      }], {
+        title: selected + " Confusion Matrix",
+        xaxis: { title: "Prediction" },
+        yaxis: { title: "Actual", autorange: "reversed" },
+        margin: { t: 60, b: 50, l: 120, r: 40 }
+      });
+    }
+
+    // 5. Graph Analytics
+    function renderGraphAnalytics() {
+      const summary = state.data.summary;
+      document.getElementById("graph-learners").textContent = numFormat(summary.total_learners);
+      document.getElementById("graph-interactions").textContent = numFormat(summary.total_interactions);
+      document.getElementById("graph-in-degree").textContent = summary.avg_in_degree;
+      document.getElementById("graph-out-degree").textContent = summary.avg_out_degree;
+
+      const outDegrees = state.features.map(r => Number(r.graph_out_degree));
+      plot("chart-graph-degree", [{
+        x: outDegrees,
+        type: "histogram",
+        nbinsx: 30,
+        marker: { color: COLORS.purple }
+      }], {
+        xaxis: { title: "Graph Out-Degree (Unique Activities Accessed)" },
+        yaxis: { title: "Learners" }
+      });
+
+      document.getElementById("body-top-connected").innerHTML = (state.data.top_connected || []).map(r => `
+        <tr>
+          <td><strong>Student ${r.student_id}</strong></td>
+          <td>${r.graph_in_degree}</td>
+          <td>${r.graph_out_degree}</td>
+          <td>${r.total_actions}</td>
+        </tr>
+      `).join("");
+    }
+
+    // 6. K-Means Lab
+    function updateKMeans(k) {
+      document.getElementById("k-value-display").textContent = k;
+      renderKMeans(Number(k));
+    }
+
+    function renderKMeans(k) {
+      const kmData = state.data.kmeans[String(k)];
+      if (!kmData) return;
+
+      document.getElementById("km-stat-k").textContent = k;
+      document.getElementById("km-stat-sil").textContent = kmData.silhouette.toFixed(4);
+
+      document.getElementById("body-kmeans-summary").innerHTML = kmData.summary.map(s => `
+        <tr>
+          <td><strong>Cluster ${s.Cluster}</strong></td>
+          <td>${numFormat(s.Learners)}</td>
+          <td>${s.Mean_Actions}</td>
+          <td>${s.Mean_Activities}</td>
+          <td>${s.Dropout_Rate}%</td>
+        </tr>
+      `).join("");
+
+      // Plot scatter
+      const labels = kmData.labels;
+      const traces = [];
+      for (let c = 0; c < k; c++) {
+        const clusterStudents = state.features.filter((_, idx) => labels[idx] === c);
+        traces.push({
+          name: `Cluster ${c}`,
+          x: clusterStudents.map(s => s.total_actions),
+          y: clusterStudents.map(s => s.final_score),
+          mode: "markers",
+          type: "scatter",
+          marker: { color: COLORS.cluster[c % COLORS.cluster.length], size: 7, opacity: 0.75 },
+          text: clusterStudents.map(s => `Student ${s.student_id}<br>Activities: ${s.unique_targets}<br>Status: ${s.dropout === 1 ? 'Dropout' : 'Active'}`),
+          hovertemplate: "<b>%{text}</b><br>Total Actions: %{x}<br>Final Score: %{y}<extra></extra>"
+        });
+      }
+
+      plot("chart-kmeans-scatter", traces, {
+        title: `Learner Behaviour Clusters (k = ${k})`,
+        xaxis: { title: "Total Actions" },
+        yaxis: { title: "Final Score" },
+        legend: { orientation: "h", y: -0.2 }
+      });
+    }
+
+    // Run
+    init();
   </script>
 </body>
 </html>

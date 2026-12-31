@@ -385,7 +385,9 @@
   <!-- Mobile Top Bar -->
   <header class="mobile-header">
     <div class="brand-title" style="font-size: 1.15rem;">🎓 EARLY ALERT</div>
-    <button class="nav-btn" style="width: auto; padding: 6px 12px;" onclick="toggleSidebar()">Menu ☰</button>
+    <button id="nav-toggle" class="nav-btn" style="width: auto; padding: 6px 12px;" type="button" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()">
+      <span aria-hidden="true">☰</span> Navigation
+    </button>
   </header>
 
   <!-- Sidebar Navigation -->
@@ -542,11 +544,11 @@
         </div>
 
         <h2 class="section-title" style="margin-top: 24px;">Model Predictions</h2>
-        <div class="section-subtitle">Predictions from the classification models</div>
+        <div class="section-subtitle" id="prediction-model-status">Live prediction API uses the current learner dataset.</div>
         
         <div class="table-wrap" style="max-height: 250px;">
           <table>
-            <thead><tr><th>Model</th><th>Prediction</th></tr></thead>
+            <thead><tr><th>Model</th><th>Prediction</th><th>Dropout Probability</th></tr></thead>
             <tbody id="body-predictions"></tbody>
           </table>
         </div>
@@ -686,6 +688,12 @@
       data: null
     };
 
+    const predictionFeatureColumns = [
+      "total_actions", "unique_targets", "avg_time_gap",
+      "exam_attempt_rate", "graph_in_degree", "graph_out_degree", "final_score"
+    ];
+    let predictionRequestId = 0;
+
     const COLORS = {
       navy: "#16324f",
       blue: "#2563eb",
@@ -704,7 +712,9 @@
     }
 
     function toggleSidebar() {
-      document.getElementById("sidebar").classList.toggle("open");
+      const sidebar = document.getElementById("sidebar");
+      const isOpen = sidebar.classList.toggle("open");
+      document.getElementById("nav-toggle").setAttribute("aria-expanded", String(isOpen));
     }
 
     function switchSubtab(tabId, btn) {
@@ -724,6 +734,7 @@
         if (targetView) targetView.classList.add("active");
         if (window.innerWidth <= 900) {
           document.getElementById("sidebar").classList.remove("open");
+          document.getElementById("nav-toggle").setAttribute("aria-expanded", "false");
         }
         window.dispatchEvent(new Event("resize"));
       });
@@ -766,11 +777,11 @@
     async function init() {
       try {
         const [featuresCsv, dashboardJson] = await Promise.all([
-          fetch("data/student_features.csv").then(r => {
+          fetch("/data/student_features.csv").then(r => {
             if (!r.ok) throw new Error("Could not load student_features.csv");
             return r.text();
           }),
-          fetch("data/dashboard_data.json").then(r => {
+          fetch("/data/dashboard_data.json").then(r => {
             if (!r.ok) throw new Error("Could not load dashboard_data.json");
             return r.json();
           })
@@ -878,9 +889,10 @@
       loadStudent(select.value);
     }
 
-    function loadStudent(sid) {
+    async function loadStudent(sid) {
       const student = state.features.find(r => String(r.student_id) === String(sid));
       if (!student) return;
+      const requestId = ++predictionRequestId;
 
       document.getElementById("pred-student-title").textContent = `Learner ${student.student_id}`;
       document.getElementById("card-actions").textContent = Number(student.total_actions).toFixed(0);
@@ -894,40 +906,67 @@
       const isDropout = Number(student.dropout) === 1;
       document.getElementById("card-status").innerHTML = `<span class="pill ${isDropout ? 'pill-dropout' : 'pill-active'}">${isDropout ? 'Dropout' : 'Active'}</span>`;
 
-      // Predictions from models
-      const preds = state.data.models.student_predictions[String(student.student_id)] || {};
-      const models = Object.keys(preds);
-      let dropoutVotes = 0;
-      let activeVotes = 0;
+      const banner = document.getElementById("majority-vote-banner");
+      const predictionsBody = document.getElementById("body-predictions");
+      const modelStatus = document.getElementById("prediction-model-status");
+      predictionsBody.innerHTML = "<tr><td colspan='3'>Generating live prediction...</td></tr>";
+      banner.textContent = "";
+      modelStatus.textContent = "Training or loading the model for the current dataset...";
 
-      const rows = models.map(m => {
-        const pred = preds[m];
-        if (pred === 1) dropoutVotes++; else activeVotes++;
-        return `
+      try {
+        const features = Object.fromEntries(
+          predictionFeatureColumns.map(name => [name, Number(student[name])])
+        );
+        const response = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({ studentId: Number(student.student_id), features })
+        });
+        const contentType = response.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+          throw new Error(`Prediction API returned HTTP ${response.status}.`);
+        }
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "The live prediction request failed.");
+        if (requestId !== predictionRequestId) return;
+
+        const predictedDropout = result.prediction === 1;
+        const probability = (result.dropoutProbability * 100).toFixed(1);
+        predictionsBody.innerHTML = `
           <tr>
-            <td><strong>${m}</strong></td>
-            <td><span class="pill ${pred === 1 ? 'pill-dropout' : 'pill-active'}">${pred === 1 ? 'Dropout' : 'Active'}</span></td>
+            <td><strong>${result.model}</strong></td>
+            <td><span class="pill ${predictedDropout ? 'pill-dropout' : 'pill-active'}">${predictedDropout ? 'Dropout' : 'Active'}</span></td>
+            <td>${probability}%</td>
           </tr>
         `;
-      }).join("");
-
-      document.getElementById("body-predictions").innerHTML = rows;
-
-      const banner = document.getElementById("majority-vote-banner");
-      if (dropoutVotes > activeVotes) {
-        banner.innerHTML = `
-          <div class="warning">
-            <b style="color: ${COLORS.red};">⚠️ Majority dropout prediction</b><br>
-            ${dropoutVotes} of ${models.length} models predict dropout. High risk of early attrition.
-          </div>
-        `;
-      } else {
-        banner.innerHTML = `
-          <div class="success">
-            <b style="color: ${COLORS.green};">✓ Majority active prediction</b><br>
-            ${activeVotes} of ${models.length} models predict active. Regular learning engagement expected.
-          </div>
-        `;
+        const trainingDescription = result.validationMode === "cross-validated"
+          ? `Cross-validated without this learner · ${numFormat(result.trainedSamples)} training learners`
+          : `Full-data model · ${numFormat(result.trainedSamples)} training learners`;
+        const metrics = result.validationMetrics;
+        const validationSummary = metrics
+          ? ` · CV accuracy ${(metrics.accuracy * 100).toFixed(1)}%, recall ${(metrics.recall * 100).toFixed(1)}%`
+          : "";
+        modelStatus.textContent = `${trainingDescription} · threshold ${(result.decisionThreshold * 100).toFixed(0)}%${validationSummary} · dataset ${result.datasetVersion}`;
+        banner.innerHTML = predictedDropout
+          ? `<div class="warning"><b style="color: ${COLORS.red};">⚠️ Live model predicts elevated dropout risk</b><br>Estimated dropout probability: ${probability}%.</div>`
+          : `<div class="success"><b style="color: ${COLORS.green};">✓ Live model predicts active</b><br>Estimated dropout probability: ${probability}%.</div>`;
+      } catch (error) {
+        if (requestId !== predictionRequestId) return;
+        console.error("Live prediction request failed:", error);
+        const savedPredictions = state.data.models.student_predictions[String(student.student_id)] || {};
+        const savedModels = Object.entries(savedPredictions);
+        predictionsBody.innerHTML = savedModels.map(([name, prediction]) => `
+          <tr>
+            <td><strong>${name}</strong></td>
+            <td><span class="pill ${prediction === 1 ? 'pill-dropout' : 'pill-active'}">${prediction === 1 ? 'Dropout' : 'Active'}</span></td>
+            <td>—</td>
+          </tr>
+        `).join("") || "<tr><td colspan='3'>No saved prediction is available for this learner.</td></tr>";
+        modelStatus.textContent = error.message === "Failed to fetch"
+          ? "The live API is unreachable from this server."
+          : `Live API unavailable: ${error.message}`;
+        banner.innerHTML = '<div class="warning">⚠️ Showing saved snapshot predictions, not live results. For local testing use <code>npx vercel dev</code>; deploy the full project root, including <code>api/predict.js</code>, to enable live predictions.</div>';
       }
     }
 

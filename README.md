@@ -112,9 +112,75 @@ Generated figures will be saved in `output/`:
 
 ## 🌐 Deploy the Interactive Dashboard Online (Always Accessible)
 
-### Option 1: Deploy to Vercel (Recommended for 24/7 Zero-Cold-Start Web Access)
+### Option 1: Deploy to Vercel (Static Dashboard + Live Predictions)
 
-This repository includes a production-ready, client-side web application in [`index.html`](index.html) paired with [`vercel.json`](vercel.json) and [`data/dashboard_data.json`](data/dashboard_data.json). It provides 100% of the interactive features of `dashboard.py` (all 6 modules: Overview, Data Explorer, Student Prediction, Model Lab, Graph Analytics, and K-Means Lab) running completely in the browser without requiring Python, Spark, or serverless execution limits.
+This repository includes a web dashboard in [`index.html`](index.html) paired with [`vercel.json`](vercel.json) and [`data/dashboard_data.json`](data/dashboard_data.json). It provides the six dashboard modules (Overview, Data Explorer, Student Prediction, Model Lab, Graph Analytics, and K-Means Lab) without a Python or Spark runtime. Student predictions use one lightweight Node.js serverless function.
+
+#### Deploy directly from this folder
+
+The frontend is static, with `index.html` as its entry point; it loads
+`data/dashboard_data.json` and `data/student_features.csv`. Python, PySpark, and
+a build step are not required. `.vercelignore` excludes the local virtual
+environment and analytics-only files from the upload. Student predictions use
+the Vercel Function at `POST /api/predict`. It trains lightweight logistic
+regression models from the current `student_features.csv`, returns a fresh
+prediction for each request, and caches models per serverless instance. For an
+existing learner, it uses a deterministic five-fold model that excludes that
+learner from training; unseen learner IDs use the full-data model. Models are
+refitted when the CSV content changes.
+
+Deploy the **entire repository root**, including `api/predict.js`; uploading
+only `index.html` and the data files will not deploy the API. A plain static
+server such as Python's `http.server` cannot run Vercel Functions and will show
+the saved snapshot predictions instead. Use `npx vercel dev` for local testing.
+
+To update the model’s source data, replace `data/student_features.csv` with a CSV
+using the same columns and redeploy. Vercel functions cannot persistently modify
+the repository’s files, so automatic data ingestion requires connecting a database
+or external data provider. Other summary charts and model-comparison metrics still
+come from the precomputed `data/dashboard_data.json` snapshot.
+
+The live classifier uses a 35% dropout-probability threshold to favor finding
+at-risk learners. Its five-fold metrics are recalculated from the current CSV;
+on the bundled dataset they are approximately 76.9% accuracy, 62.2% precision,
+and 72.0% recall. These are dataset-specific validation results, not a guarantee
+of future performance.
+
+The API accepts the seven numeric model features, excluding the `dropout` label:
+```json
+{
+  "features": {
+    "total_actions": 25,
+    "unique_targets": 20,
+    "avg_time_gap": 3.47,
+    "exam_attempt_rate": 0.447,
+    "graph_in_degree": 25,
+    "graph_out_degree": 20,
+    "final_score": 52.87
+  },
+  "studentId": 25
+}
+```
+`studentId` is optional for predictions about new learners. Existing learner IDs
+receive a cross-validated prediction; an unknown ID uses the model trained on the
+full dataset.
+
+Run the API tests locally with `node --test tests/predict.test.js`.
+
+1. Open a terminal in the repository root (the folder containing `index.html`).
+2. Run:
+   ```bash
+   npx vercel
+   ```
+3. Sign in when prompted and link/create the Vercel project. Use the **Other**
+   framework preset, leave the Build Command blank, and set the Output Directory
+   to `.` if Vercel asks for it.
+4. When the preview deployment works, publish it with:
+   ```bash
+   npx vercel --prod
+   ```
+
+#### Deploy from GitHub
 
 1. **Push your latest changes to GitHub**:
    ```bash
@@ -124,9 +190,9 @@ This repository includes a production-ready, client-side web application in [`in
    ```
 2. Go to [Vercel](https://vercel.com) and click **"Add New Project"**.
 3. Import your GitHub repository (`Ayush-Gaautam/Student_analysis_`).
-4. Framework Preset: Leave as **Other**.
-5. Build & Output Settings: Leave Build Command empty and Root Directory as `./`.
-6. Click **Deploy**. Your dashboard is live at `https://<your-project>.vercel.app` and can be accessed anytime!
+4. Select **Other** as the Framework Preset; leave the Build Command blank and use
+   `.` as the Output Directory if required.
+5. Click **Deploy**. Your dashboard is live at `https://<your-project>.vercel.app`.
 
 ---
 

@@ -1,9 +1,11 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
+  "framework": null,
   "cleanUrls": true,
   "functions": {
     "api/predict.js": {
-      "includeFiles": ["data/student_features.csv"]
+      "includeFiles": "data/student_features.csv"
     }
   },
   "rewrites": [
